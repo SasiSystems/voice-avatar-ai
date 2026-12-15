@@ -1,0 +1,1 @@
+"""Typed provider interfaces for speech recognition, language models, and synthesis."""
