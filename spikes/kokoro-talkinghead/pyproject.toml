@@ -1,0 +1,21 @@
+[project]
+name = "kokoro-talkinghead-spike"
+version = "0.1.0"
+description = "CPU proof of Kokoro timings driving TalkingHead lip sync"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.115.12",
+  "kokoro==0.9.4",
+  "numpy==2.2.6",
+  "soundfile==0.13.1",
+  "torch==2.6.0+cpu",
+  "uvicorn[standard]==0.34.2",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
