@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090b10" />
+    <title>Kokoro + TalkingHead lip-sync spike</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="importmap">
+      {"imports":{
+        "three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+        "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+        "talkinghead":"https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.8.2/modules/talkinghead.mjs"
+      }}
+    </script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">CPU PROOF OF CONCEPT</p>
+        <h1>Voice, with a face.</h1>
+        <p class="intro">Kokoro word timing drives TalkingHead visemes in the browser.</p>
+      </header>
+      <section class="stage-card" aria-label="Talking avatar demo">
+        <div id="avatar" aria-label="3D speaking avatar"></div>
+        <div class="state-pill"><span class="dot"></span><span id="state">Loading avatar</span></div>
+      </section>
+      <section class="controls" aria-label="Speech controls">
+        <label for="text">Text to speak</label>
+        <textarea id="text" rows="3" maxlength="300">Hello there. This is Kokoro speaking through a three-dimensional avatar.</textarea>
+        <div class="row">
+          <label for="voice">Voice</label>
+          <select id="voice" aria-label="Kokoro voice">
+            <option value="af_heart">Heart</option><option value="af_bella">Bella</option><option value="am_michael">Michael</option>
+          </select>
+          <button id="speak" type="button" disabled>Speak</button>
+        </div>
+        <p id="message" class="message" role="status" aria-live="polite">Starting local Kokoro model…</p>
+      </section>
+      <details class="timing">
+        <summary>Timing data sent to TalkingHead</summary>
+        <pre id="timings">No speech generated yet.</pre>
+      </details>
+      <p class="footnote">Local CPU synthesis. The demo does not save audio or text.</p>
+    </main>
+  </body>
+</html>
