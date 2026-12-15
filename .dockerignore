@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+.venv
+**/.venv
+__pycache__
+**/__pycache__
+node_modules
+**/node_modules
+.next
+**/.next
+playwright-report
+test-results

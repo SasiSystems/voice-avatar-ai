@@ -1,0 +1,1 @@
+"""Bounded real-time conversation pipeline; implementation follows the protocol decision."""

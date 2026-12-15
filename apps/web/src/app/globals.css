@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  background: #080a0e;
+  color: #eef1f6;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgb(27 52 76 / 32%), transparent 42%),
+    #080a0e;
+}
+
+button,
+a {
+  font: inherit;
+}
