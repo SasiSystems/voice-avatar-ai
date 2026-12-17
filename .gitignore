@@ -24,3 +24,5 @@ Thumbs.db
 
 .playwright-browsers/
 *.tsbuildinfo
+.worktrees/
+.uv-cache-tts/
