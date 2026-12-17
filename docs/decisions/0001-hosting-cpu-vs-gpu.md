@@ -1,22 +1,32 @@
-# ADR 0001: CPU and GPU hosting comparison
+# ADR 0001: CPU, GPU, and hosted TTS comparison
 
-Date: 2026-12-15
+Date: 2026-12-17
 Status: provisional; revisit after end-to-end benchmarks. No provider account was created and no paid resource was purchased.
 
 ## Cost model
 
-Modal is used as a rate comparison because its public page lists CPU, memory, and L4 rates together. These are published Modal Function compute rates, not a quote or purchase.
+Modal provides comparable CPU, memory, and GPU rates on one public pricing page. The amounts below use its listed rates as of 2026-12-17; they are illustrative compute costs, not a quote or purchase.
 
-Assumption for both configurations: 4 vCPU (2 physical CPU cores) and 8 GiB RAM, billed for 730 active hours in a month. The GPU case adds one NVIDIA L4. Modal lists CPU at $0.0000131 per physical core-second, memory at $0.00000222 per GiB-second, and L4 at $0.000206 per GPU-second.
+Assumption: 4 vCPU (2 physical CPU cores) and 8 GiB RAM. The GPU option adds one NVIDIA L4. Costs vary with billed active time; the examples use per-second rates converted to active hours.
 
-| Configuration | Compute per active hour | 730 active hours |
-| --- | ---: | ---: |
-| CPU, 4 vCPU + 8 GiB | $0.158256 | $115.53 |
-| CPU plus 1 L4, same CPU and RAM | $0.899856 | $656.89 |
+| Configuration | Cost per active hour | 10 active h/month | 100 active h/month | 730 active h/month |
+| --- | ---: | ---: | ---: | ---: |
+| CPU, 4 vCPU + 8 GiB | $0.158256 | $1.58 | $15.83 | $115.53 |
+| CPU + one L4, same CPU and RAM | $0.899856 | $9.00 | $89.99 | $656.89 |
 
-The GPU increment is about $0.7416 per active hour, or $541.37 per 730-hour month. This excludes storage, egress, LLM API usage, and observability. Modal's Starter plan lists $0 monthly plus compute and $30 of included compute credits; credits are not assumed. Modal says scaled-to-zero containers incur no idle compute charge. The table is a full-active-month scenario, not a low-utilization demo forecast. These Function rates use preemptible compute.
+The GPU increment is $0.7416 per active hour. Modal states that idle resources are not billed, so a scale-to-zero service costs compute only while active; model storage, egress, LLM usage, and startup delay are excluded. Modal's Starter plan lists $0 monthly plus compute and $30/month in included compute credits; credits are not assumed in the estimates. These rates exclude a full deployment quote and use the published function-compute pricing. Sources: [Modal pricing](https://modal.com/pricing) and [Modal billing](https://modal.com/docs/guide/billing).
 
-Sources: [Modal pricing](https://modal.com/pricing), [Modal billing](https://modal.com/docs/guide/billing).
+### Hosted TTS options
+
+Deepgram bills TTS by input characters, with no minimums; concurrency limits apply by project, plan, and region. The following costs are usage-only and do not include application hosting or other pipeline providers.
+
+| Hosted option | Published rate | Cost per 1 million input characters | Use |
+| --- | ---: | ---: | --- |
+| Aura-1 | $0.015 / 1,000 characters | $15 | Lowest listed cost; no latency measured here. |
+| Aura-2 | $0.030 / 1,000 characters | $30 | Lower-cost fallback candidate. |
+| Flux TTS | $0.045 / 1,000 characters | $45 | Recommended public-demo candidate for its streaming WebSocket API and voice selection. Deepgram advertises first audio “as low as 80 ms”; this is a vendor claim, not an app measurement. |
+
+Flux supports voice IDs such as `flux-sienna-en`, `flux-jordan-en`, and `flux-rohan-en` for three selectable presets. The provider has not been called or evaluated in this repository. Sources: [Deepgram pricing](https://deepgram.com/pricing), [Deepgram TTS product](https://deepgram.com/product/text-to-speech), and [Flux voice catalog](https://developers.deepgram.com/docs/flux-tts/voices).
 
 ## Whisper sizing
 
@@ -31,13 +41,19 @@ Sources: [Whisper model sizes](https://github.com/openai/whisper), [faster-whisp
 
 ## Latency evidence
 
-| Placement | Expected end-of-speech to first audio | Evidence |
+| Placement | Measured evidence | Interpretation |
 | --- | --- | --- |
-| CPU | End-to-end value not measured; likely to miss the 1.5 s target until streaming is benchmarked. | Kokoro CPU spike generated a full 3.575-second utterance in 8.819 seconds after startup (2.47 real-time factor). It did not measure first audio, VAD, STT, or LLM time. |
-| GPU | Under 1.5 s is the V1 target, not a measurement or promise. | No GPU was available. Benchmark the full streamed pipeline before selecting hardware. |
+| CPU, Kokoro / PyTorch | On Intel Core 5 120U, four intra-op and one inter-op thread: 33-word sentence median RTF 3.77 and TTFA 47.62 s; 61-word sentence median RTF 2.88 and TTFA 65.88 s. | Best local CPU option in the comparison, but still slower than real time. Suitable for offline development and voice checks, not live public turns. |
+| CPU, kokoro-onnx int8 | Same CPU and thread settings: valid warm median RTF 10.21 / TTFA 122.60 s for the 33-word sentence; long sentence median RTF 16.70 / TTFA 368.68 s. | Slower and more variable than PyTorch Kokoro on this host. A restart sample without a warmup was excluded from the warm set. |
+| Hosted TTS | Flux provider advertises “as low as 80 ms”; no request or end-to-end measurement was made. | Candidate only. Provider latency, network, LLM, and client playback need measurement before public release. |
+| GPU | The V1 goal remains under 1.5 s from end of speech to first audio; no GPU was available. | No GPU result or full-pipeline result is claimed. |
 
-The CPU spike generated the full utterance and so is a throughput reference, not a time-to-first-audio benchmark. Record both configurations from end of speech to first playable audio after the streamed pipeline exists.
+The local benchmark measures TTS call-to-first-yield only. Each input was a single sentence and each library yielded one complete sentence chunk, so it does not represent the full end-of-speech-to-first-playable-audio path. See [the full benchmark report](../tts-benchmark.md).
 
 ## Decision
 
-Use CPU for local development and CI. Keep deployment hardware undecided until the complete streaming path is benchmarked. For a GPU experiment, compare one L4 with faster-whisper large-v3-turbo; choose GPU hosting only if measured first-audio latency materially improves enough to justify the compute increment. Do not deploy or buy capacity without a separate cost review.
+For CPU development, use Kokoro 0.9.4 with PyTorch CPU, `af_heart`, four intra-op and one inter-op thread. It was materially faster than `kokoro-onnx` on this machine and keeps local voice checks offline; the trade-off is 2.88–3.82 median RTF, which misses real time. Keep fake TTS for automated/local interactive flows.
+
+For the public-demo recommendation, use Deepgram Flux TTS over its streaming WebSocket API with three fixed voice IDs, subject to a later latency and privacy review. Aura-2 at $30 per million input characters is the lower-cost fallback option if it meets the latency target. Keep a scale-to-zero Modal L4 deployment as the self-hosted GPU option to benchmark against the hosted service; at 100 active hours it is about $89.99 for the stated CPU, memory, and GPU allocation. No account, service integration, paid usage, or deployment is included in this decision.
+
+Do not choose between GPU hosting and hosted TTS for production until the end-to-end streamed pipeline is measured. No paid provider action is authorized by this record.
